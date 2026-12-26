@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7f4">
+  <meta name="description" content="Send a short, thoughtful SMS to someone who needs to hear from you.">
+  <title>Kindly — Send a little care</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <main class="page">
+    <header class="nav"><a class="brand" href="/" aria-label="Imran home"><span class="brand-icon" aria-hidden="true">I</span> Imran<span class="brand-dot">.</span></a><span class="secure"><span class="secure-dot"></span> Private &amp; simple</span></header>
+    <section class="intro"><div class="eyebrow"><span>✦</span> A little help, right when it matters</div><h1>Send a little<br><em>care.</em></h1><p>A simple text can mean a lot. Reach someone with a short message, wherever they are.</p></section>
+    <section class="card" aria-labelledby="form-title">
+      <div class="card-heading"><div><div class="step">YOUR MESSAGE</div><h2 id="form-title">Who needs to hear from you?</h2></div><div class="heart">♡</div></div>
+      <form id="sms-form">
+        <label for="phone">Phone number</label>
+        <div class="phone-row"><div class="country"><span class="flag" aria-hidden="true">🌐</span><select id="country" aria-label="Country calling code"><option value="+880">+880 · Bangladesh</option><option value="+1">+1 · United States</option><option value="+44">+44 · United Kingdom</option><option value="+91">+91 · India</option><option value="+61">+61 · Australia</option><option value="+971">+971 · UAE</option><option value="+966">+966 · Saudi Arabia</option><option value="+65">+65 · Singapore</option><option value="+81">+81 · Japan</option><option value="+49">+49 · Germany</option><option value="+33">+33 · France</option></select><span class="chevron">⌄</span></div><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="1 2345 67890" maxlength="18" required></div>
+        <div class="message-label"><label for="message">Your message</label><span class="plain-tag"><span>✓</span> Plain text only</span></div>
+        <textarea id="message" name="message" rows="4" maxlength="160" placeholder="Hey, just checking in. Let me know you're okay when you can. 💛" required></textarea>
+        <div class="under-message"><span>Short and kind is perfect.</span><span id="counter">0 / 160</span></div>
+      <div class="verify"><span class="shield">✓</span><div><strong>Safety check is on</strong><small>Links, code, and suspicious text are blocked.</small></div><span class="toggle"><i></i></span></div>
+        <details class="gateway-settings" id="gateway-settings">
+          <summary><span class="gateway-state" id="gateway-state">Connect your Android phone</span><span aria-hidden="true">⌄</span></summary>
+          <p>Install SMS Gateway on Android, turn on Local Server, then enter the address and login shown in its Local Server section.</p>
+          <label for="gateway-url">Phone local address</label><input id="gateway-url" type="url" placeholder="http://192.168.1.50:8080" autocomplete="url">
+          <div class="gateway-credentials"><div><label for="gateway-user">Username</label><input id="gateway-user" autocomplete="username"></div><div><label for="gateway-password">Password</label><input id="gateway-password" type="password" autocomplete="current-password"></div></div>
+          <button class="save-gateway" id="save-gateway" type="button">Connect phone</button>
+          <div id="gateway-status" class="gateway-status" role="status" aria-live="polite"></div>
+        </details>
+        <label class="trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label>
+        <button id="send" type="submit"><span>Send message</span><span aria-hidden="true">↗</span></button>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </form>
+      <div class="privacy"><span>♧</span> Your message is sent securely and never saved by this page.</div>
+    </section>
+    <footer><span>Made for the moments that matter.</span><span>One message at a time <b>♡</b></span></footer>
+  </main>
+  <script>
+    const form = document.querySelector('#sms-form');
+    const textarea = document.querySelector('#message');
+    const counter = document.querySelector('#counter');
+    const status = document.querySelector('#status');
+    const button = document.querySelector('#send');
+    const gatewaySettings = document.querySelector('#gateway-settings');
+    const gatewayState = document.querySelector('#gateway-state');
+    const gatewayStatus = document.querySelector('#gateway-status');
+    const gatewaySave = document.querySelector('#save-gateway');
+    fetch('/api/status').then(r => r.json()).then(s => { if (s.configured) { gatewayState.textContent = 'Android phone connected'; gatewaySettings.classList.add('connected'); } }).catch(() => {});
+    gatewaySave.addEventListener('click', async () => {
+      gatewayStatus.textContent = '';
+      gatewaySave.disabled = true;
+      try {
+        const response = await fetch('/api/configure', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: document.querySelector('#gateway-url').value, username: document.querySelector('#gateway-user').value, password: document.querySelector('#gateway-password').value }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        gatewayState.textContent = 'Android phone connected'; gatewaySettings.classList.add('connected'); gatewaySettings.open = false;
+        gatewayStatus.textContent = 'Connected for this server session.'; gatewayStatus.className = 'gateway-status success';
+      } catch (error) { gatewayStatus.textContent = error.message || 'Could not save gateway settings.'; gatewayStatus.className = 'gateway-status error'; }
+      finally { gatewaySave.disabled = false; }
+    });
+    const updateCount = () => { counter.textContent = `${textarea.value.length} / 160`; };
+    textarea.addEventListener('input', updateCount);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      status.className = 'status';
+      const digits = document.querySelector('#phone').value.replace(/\D/g, '');
+      const phone = `${document.querySelector('#country').value}${digits.replace(/^0+/, '')}`;
+      const message = textarea.value.trim();
+      if (digits.length < 6) { status.textContent = 'Please enter the phone number.'; status.classList.add('error'); return; }
+      if (!message || message.length > 160) { status.textContent = 'Please write a short message (up to 160 characters).'; status.classList.add('error'); return; }
+      button.disabled = true; button.querySelector('span').textContent = 'Sending…';
+      try {
+        const response = await fetch('/api/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, message, website: form.website.value }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not send the message.');
+        status.textContent = 'Message sent. We hope they are okay. 💛'; status.classList.add('success');
+        textarea.value = ''; updateCount();
+      } catch (error) { status.textContent = error.message || 'Could not connect. Please try again.'; status.classList.add('error'); }
+      finally { button.disabled = false; button.querySelector('span').textContent = 'Send message'; }
+    });
+  </script>
+</body>
+</html>

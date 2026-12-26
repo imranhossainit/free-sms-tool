@@ -1,0 +1,8 @@
+{
+  "name": "kindly-sms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small, safety-focused SMS web app",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node server.js" }
+}
